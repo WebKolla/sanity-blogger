@@ -23,7 +23,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Require site.json
         run: test -f src/site.json || (echo "::error::Commit src/site.json to your fork first" && exit 1)
       - uses: actions/setup-python@v5
