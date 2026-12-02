@@ -1,8 +1,8 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
 Description: >
-  sanity-autoblogger - Claude writes, checks and (after your approval) publishes
-  SEO blog posts to Sanity on a schedule.
+  Sanity Blogger - open-source AI blog writer for Sanity. Claude researches, writes
+  and checks SEO blog posts and publishes them to Sanity after your approval.
 
 Parameters:
   LlmProvider:
@@ -20,7 +20,7 @@ Parameters:
     Description: "Optional model to retry with if the primary model declines a request."
   CredentialsSecretName:
     Type: String
-    Default: autoblogger/credentials
+    Default: sanity-blogger/credentials
     Description: "Secrets Manager secret (JSON) holding sanity_token and optional image/API keys. Create it before deploying."
   ApprovalMode:
     Type: String
@@ -80,7 +80,7 @@ Globals:
         MODEL_ID: !If [HasModelId, !Ref ModelId, !Ref AWS::NoValue]
         FALLBACK_MODEL_ID: !If [HasFallback, !Ref FallbackModelId, !Ref AWS::NoValue]
         SITE_CONFIG: site.json
-        METRICS_NAMESPACE: Autoblogger
+        METRICS_NAMESPACE: SanityBlogger
 
 Resources:
   WorkflowTable:
@@ -120,7 +120,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Description: Generates, checks and delivers one article per invocation.
-      Handler: autoblogger.handlers.workflow_handler
+      Handler: sanity_blogger.handlers.workflow_handler
       Timeout: 900
       MemorySize: 1024
       ReservedConcurrentExecutions: !If [HasReservedConcurrency, !Ref ReservedConcurrency, !Ref AWS::NoValue]
@@ -155,7 +155,7 @@ Resources:
               Action: [cloudwatch:PutMetricData]
               Resource: "*"
               Condition:
-                StringEquals: { "cloudwatch:namespace": Autoblogger }
+                StringEquals: { "cloudwatch:namespace": SanityBlogger }
       Events:
         Schedule:
           Type: ScheduleV2
@@ -172,7 +172,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Description: Review page and approve/decline endpoint.
-      Handler: autoblogger.handlers.approval_handler
+      Handler: sanity_blogger.handlers.approval_handler
       # API Gateway gives up after 30s, but the function keeps running so a slow
       # publish still completes; the review page then shows the final status.
       Timeout: 120
@@ -212,17 +212,17 @@ Resources:
           "widgets": [
             {"type": "metric", "x": 0, "y": 0, "width": 12, "height": 6, "properties": {
               "title": "Runs", "region": "${AWS::Region}", "stat": "Sum", "period": 86400, "view": "timeSeries",
-              "metrics": [["Autoblogger", "WorkflowSucceeded"], [".", "WorkflowFailed"],
+              "metrics": [["SanityBlogger", "WorkflowSucceeded"], [".", "WorkflowFailed"],
                           [".", "ValidationApproved"], [".", "ValidationNeedsRevision"], [".", "ValidationRejected"]]}},
             {"type": "metric", "x": 12, "y": 0, "width": 12, "height": 6, "properties": {
               "title": "Quality score", "region": "${AWS::Region}", "stat": "Average", "period": 86400,
-              "metrics": [["Autoblogger", "QualityScore"]], "yAxis": {"left": {"min": 0, "max": 100}}}},
+              "metrics": [["SanityBlogger", "QualityScore"]], "yAxis": {"left": {"min": 0, "max": 100}}}},
             {"type": "metric", "x": 0, "y": 6, "width": 12, "height": 6, "properties": {
               "title": "Estimated Claude cost (USD/day)", "region": "${AWS::Region}", "stat": "Sum", "period": 86400,
-              "metrics": [["Autoblogger", "EstimatedCostUSD", "Agent", "topic_discovery"], ["...", "research"], ["...", "writer"]]}},
+              "metrics": [["SanityBlogger", "EstimatedCostUSD", "Agent", "topic_discovery"], ["...", "research"], ["...", "writer"]]}},
             {"type": "metric", "x": 12, "y": 6, "width": 12, "height": 6, "properties": {
               "title": "Agent duration (s)", "region": "${AWS::Region}", "stat": "Average", "period": 86400,
-              "metrics": [["Autoblogger", "AgentDuration", "Agent", "research"], ["...", "writer"], ["...", "revision"], ["...", "images"]]}}
+              "metrics": [["SanityBlogger", "AgentDuration", "Agent", "research"], ["...", "writer"], ["...", "revision"], ["...", "images"]]}}
           ]
         }
 

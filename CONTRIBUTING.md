@@ -1,6 +1,7 @@
 # Contributing
 
-Thanks for helping out! Bug reports, docs fixes and features are all welcome.
+Thanks for helping out! Bug reports, docs fixes and features are all welcome. Please follow the
+[code of conduct](CODE_OF_CONDUCT.md).
 
 1. Fork and create a branch.
 2. `pip install -r requirements-dev.txt`

@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pytest
 
-from autoblogger.store import ConflictError, from_dynamo, to_dynamo
+from sanity_blogger.store import ConflictError, from_dynamo, to_dynamo
 
 
 def test_decimal_round_trip():

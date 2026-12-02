@@ -1,30 +1,62 @@
-# sanity-autoblogger
+<div align="center">
 
-Claude writes SEO blog posts for your site and checks their quality. Once you approve one, it is published to
-**[Sanity](https://www.sanity.io)**. Everything runs in **your own AWS account** with **your own keys**: a
-scheduled Lambda, a DynamoDB table and a small review page.
+<img src="docs/banner.svg" alt="Sanity Blogger: Claude researches, writes, checks and publishes blog posts to Sanity" width="100%">
 
+# Sanity Blogger
+
+**An open-source AI blog writer for [Sanity](https://www.sanity.io).** Claude researches, writes and SEO-checks
+articles for your site, then publishes them to Sanity once you approve them. It runs on a schedule in your own
+AWS account, with your own keys.
+
+[![CI](https://github.com/WebKolla/sanity-blogger/actions/workflows/ci.yml/badge.svg)](https://github.com/WebKolla/sanity-blogger/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python 3.13](https://img.shields.io/badge/python-3.13-3776ab.svg?logo=python&logoColor=white)](https://www.python.org)
+[![AWS SAM](https://img.shields.io/badge/deploy-AWS%20SAM-ff9900.svg?logo=amazonaws&logoColor=white)](template.yaml)
+[![Claude](https://img.shields.io/badge/LLM-Claude-d97757.svg)](https://www.anthropic.com/claude)
+[![Sanity](https://img.shields.io/badge/CMS-Sanity-f03e2f.svg?logo=sanity&logoColor=white)](https://www.sanity.io)
+
+[Quick start](#quick-start) · [How it works](#how-it-works) · [Configuration](#configuration) · [Credits](#credits-and-acknowledgements)
+
+</div>
+
+```mermaid
+flowchart LR
+    S([Schedule or manual run]) --> T[Topic discovery]
+    T --> R[Research brief]
+    R --> W[Writer]
+    W --> I[Images]
+    I --> C{Quality check}
+    C -- needs work --> V[Revise from feedback] --> C
+    C -- rejected --> X([Nothing sent])
+    C -- passed --> E[Review email] --> A{You approve?}
+    A -- yes --> P[(Sanity)]
+    A -- no --> D([Declined])
 ```
- schedule ─► topic ─► research ─► write ─► images ─► quality check ─┬─► revise (feedback loop)
-                                                                    ├─► rejected (nothing sent)
-                                                                    └─► review email ─► Approve ─► Sanity
-```
+
+## Why Sanity Blogger?
+
+Most AI blog tools are hosted SaaS products. They write straight into your CMS and charge per seat. Sanity
+Blogger is a small, auditable serverless app that you deploy yourself:
 
 - **Bring your own everything.** Your site description, topics, internal links, tone and Sanity schema go in
-  one JSON file. Your credentials go in one Secrets Manager secret.
+  one JSON file. Your credentials go in one Secrets Manager secret. Nothing is shared with a third-party service
+  beyond the APIs you choose.
 - **Quality gate before you see it.** A deterministic checker scores every draft for fact coverage, on-page
   SEO, must-include coverage, uniqueness against your published posts, and readability. Failed checks become
   concrete instructions that are fed back to the writer for an automatic revision.
-- **Safe approval.** The email links to a review page that shows the full article. Nothing is published until
-  you click **Approve** (an HTTP POST). Email link scanners therefore can't publish by accident, and a double
-  click can't publish twice.
+- **A human stays in charge.** The email links to a review page that shows the full article. Nothing is
+  published until you click **Approve** (an HTTP POST). Email link scanners therefore can't publish by accident,
+  and a double click can't publish twice. Prefer full automation? Switch to `auto` or `draft` mode.
 - **Works with any Sanity schema.** Map title, slug, body, images, author, categories and SEO fields to your
-  own field paths, including nested objects. Publish live or as drafts.
+  own field paths, including nested objects. Publish live or as drafts. The body is proper
+  [Portable Text](https://www.portabletext.org), so it renders in any Sanity frontend (Next.js, Astro, Remix,
+  Nuxt, SvelteKit…).
 - **Structured output end to end.** Claude returns schema-validated JSON with a Markdown body, and the code
   converts the Markdown to Portable Text deterministically. This needs far fewer tokens than asking the model to
   write Portable Text, and the output can't come back as malformed JSON.
 - **Cheap to run.** DynamoDB is on-demand with TTL cleanup, there is no idle compute, Lambda runs on arm64, and
   metrics are batched into one CloudWatch call per run. Claude costs are logged and charted for each run.
+- **Tested.** 120+ offline unit tests (no AWS account or API key needed) and CI on every push.
 
 ## Contents
 
@@ -39,6 +71,8 @@ scheduled Lambda, a DynamoDB table and a small review page.
 - [Costs](#costs)
 - [Security](#security)
 - [Development](#development)
+- [FAQ](#faq)
+- [Credits and acknowledgements](#credits-and-acknowledgements)
 
 ## How it works
 
@@ -71,8 +105,8 @@ against them for uniqueness.
 ### 1. Describe your site
 
 ```bash
-git clone https://github.com/<you>/sanity-autoblogger.git
-cd sanity-autoblogger
+git clone https://github.com/WebKolla/sanity-blogger.git
+cd sanity-blogger
 cp src/site.example.json src/site.json
 ```
 
@@ -84,7 +118,7 @@ Edit `src/site.json` and fill in at least `site.name`, `site.url`, `site.descrip
 
 ```bash
 aws secretsmanager create-secret \
-  --name autoblogger/credentials \
+  --name sanity-blogger/credentials \
   --secret-string '{
     "sanity_token": "sk...",
     "pexels_api_key": "optional",
@@ -126,7 +160,7 @@ aws lambda invoke --function-name <WorkflowFunctionName output> \
 | `LlmProvider` | `bedrock` | `bedrock` (Claude in Amazon Bedrock, IAM auth) or `anthropic` (Claude API key from the secret). |
 | `ModelId` | provider default | `anthropic.claude-opus-5-5` on Bedrock or `claude-opus-5-5` on the Claude API. Any current Claude model works, e.g. `anthropic.claude-sonnet-5-5` for lower cost. |
 | `FallbackModelId` | — | Model to retry with if the primary model declines a request. |
-| `CredentialsSecretName` | `autoblogger/credentials` | Secret created in step 2. |
+| `CredentialsSecretName` | `sanity-blogger/credentials` | Secret created in step 2. |
 | `ApprovalMode` | `email` | `email`, `auto` or `draft`. See [Approval modes](#approval-modes). |
 | `SenderEmail` / `RecipientEmails` | — | Review email addresses. Recipients default to the sender. |
 | `ScheduleExpression` | `cron(0 9 ? * MON-FRI *)` | Any [EventBridge Scheduler expression](https://docs.aws.amazon.com/scheduler/latest/UserGuide/schedule-types.html). |
@@ -137,7 +171,7 @@ aws lambda invoke --function-name <WorkflowFunctionName output> \
 
 ### `site.json`
 
-Anything you leave out falls back to a default (see `src/autoblogger/config.py`).
+Anything you leave out falls back to a default (see `src/sanity_blogger/config.py`).
 
 | Key | Purpose |
 |---|---|
@@ -206,7 +240,9 @@ Other notes on publishing:
 - **Authors and categories.** Existing documents are matched by slug. Missing ones are created.
 - **Images.** Images are uploaded to Sanity's CDN in parallel. The first becomes the main image, and the rest
   are placed before every second H2. Use `image_alt_field` and `image_caption_field` to name the fields on
-  your image objects.
+  your image objects. If you use Pexels photos, set `image_caption_field` to a field your frontend displays.
+  Each image then carries its photographer credit ("Photo by … on Pexels"), as the
+  [Pexels guidelines](https://www.pexels.com/api/documentation/#guidelines) ask.
 - **Idempotency.** The document ID is derived from the workflow ID, so a retry or a second click replaces the
   same document instead of creating a duplicate.
 - **Drafts.** Set `publish_as_draft: true`, or use `ApprovalMode=draft`, to create `drafts.*` documents that
@@ -222,7 +258,7 @@ Other notes on publishing:
 
 The review link stays valid for 7 days (`APPROVAL_TTL_DAYS`). Only a SHA-256 hash of the token is stored, and
 the token is single-use. You can also approve from your terminal:
-`python -m autoblogger.cli publish <workflow_id>`.
+`python -m sanity_blogger.cli publish <workflow_id>`.
 
 ## Quality checks
 
@@ -250,11 +286,11 @@ pip install -r requirements-dev.txt
 cp .env.example .env    # then edit; values can come from env vars instead of Secrets Manager
 set -a; . ./.env; set +a
 cd src
-python -m autoblogger.cli check-config
-python -m autoblogger.cli run --dry-run        # writes and checks an article, publishes nothing
-python -m autoblogger.cli run --topic "..."    # full run, using the deployed table
-python -m autoblogger.cli show <workflow_id>
-python -m autoblogger.cli publish <workflow_id> [--draft]
+python -m sanity_blogger.cli check-config
+python -m sanity_blogger.cli run --dry-run        # writes and checks an article, publishes nothing
+python -m sanity_blogger.cli run --topic "..."    # full run, using the deployed table
+python -m sanity_blogger.cli show <workflow_id>
+python -m sanity_blogger.cli publish <workflow_id> [--draft]
 ```
 
 A dry run still needs AWS credentials, because workflow state goes to the DynamoDB table named by `TABLE_NAME`.
@@ -265,7 +301,7 @@ A dry run still needs AWS credentials, because workflow state goes to the Dynamo
   `filter workflow_id = "wf-..."`.
 - **Dashboard.** The `DashboardUrl` stack output shows runs, approval outcomes, quality score, estimated Claude
   cost and step durations.
-- **State.** `python -m autoblogger.cli show <id>` prints a workflow. Status values are: `discovering_topic`,
+- **State.** `python -m sanity_blogger.cli show <id>` prints a workflow. Status values are: `discovering_topic`,
   `researching`, `writing`, `sourcing_images`, `checking`, `revising`, then `rejected`, `awaiting_approval`,
   `publishing`, `published`, `drafted`, `declined` or `failed`.
 - **No duplicate runs.** Lambda async retries and scheduler retries are disabled, and reserved concurrency is 1,
@@ -290,7 +326,7 @@ at one article a day.
 - No credentials are stored in code or environment variables. They are read from one Secrets Manager secret,
   and the IAM policy grants access to that secret only.
 - IAM is least-privilege. Claude access is `bedrock-mantle:CreateInference`. DynamoDB access covers only the
-  workflow table. CloudWatch writes are limited to the `Autoblogger` namespace. SES can only send.
+  workflow table. CloudWatch writes are limited to the `SanityBlogger` namespace. SES can only send.
 - Review tokens are 256-bit random values. Only their SHA-256 hash is stored, they are compared in constant
   time, they expire, and they are single-use.
 - Everything rendered from model output (review page, email) is HTML-escaped. Only `http(s)`, relative and
@@ -310,7 +346,7 @@ make lint     # ruff + cfn-lint
 ```
 src/
   site.example.json        # copy to site.json
-  autoblogger/
+  sanity_blogger/
     handlers.py            # Lambda entry points (workflow + review/approval)
     pipeline.py            # orchestration, revision loop, delivery
     agents/                # topics, research, writer, checker
@@ -322,8 +358,66 @@ template.yaml              # AWS SAM: table, functions, schedule, API, dashboard
 tests/
 ```
 
-Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[code of conduct](CODE_OF_CONDUCT.md). Ideas that would make good first contributions:
+
+- Keyword-volume providers (e.g. Google Ads Keyword Planner or DataForSEO) behind the research step
+- Approval through Slack or Microsoft Teams as well as email
+- More image providers (Unsplash, your own S3 bucket)
+- A one-click "Deploy to AWS" button using the AWS Serverless Application Repository
+
+## FAQ
+
+**Does it work with my frontend?** Yes. Sanity Blogger only writes documents to Sanity. Whatever already renders
+your Sanity posts (Next.js, Astro, Gatsby, Remix, Nuxt and so on) will render these too.
+
+**Do I need AWS?** Yes. It deploys as an AWS SAM stack (Lambda, DynamoDB, API Gateway, SES, EventBridge
+Scheduler). Claude can be reached through Amazon Bedrock or the Claude API.
+
+**Can it write in other languages?** Yes. Set `site.language` (for example `de-DE`), and write your topics
+and must-include items in that language. The quality checks are Unicode-aware.
+
+**Can it use a different LLM?** It is built around Claude: structured outputs, adaptive thinking and effort
+levels. Any current Claude model works, from Haiku for low cost to Opus for top quality.
+
+**Will it publish without me?** Only if you choose `ApprovalMode=auto`, and then only for articles that pass
+every quality check. The default is to email you for approval.
+
+## Credits and acknowledgements
+
+Sanity Blogger was created by **[Chin Perera](https://github.com/WebKolla)**. It is maintained with help from
+[contributors](https://github.com/WebKolla/sanity-blogger/graphs/contributors).
+
+It stands on the shoulders of:
+
+- **[Claude](https://www.anthropic.com/claude)** by Anthropic, the model that researches and writes. It is
+  called through the official [Anthropic Python SDK](https://github.com/anthropics/anthropic-sdk-python), either
+  directly or through [Claude in Amazon Bedrock](https://aws.amazon.com/bedrock/claude/). Much of this codebase
+  was written with [Claude Code](https://claude.com/claude-code).
+- **[Sanity](https://www.sanity.io)**, the content platform, and the
+  [Portable Text](https://www.portabletext.org) specification.
+- **[Amazon Web Services](https://aws.amazon.com)**: Lambda, DynamoDB, API Gateway, SES, EventBridge
+  Scheduler, Secrets Manager, CloudWatch, and [AWS SAM](https://aws.amazon.com/serverless/sam/) for
+  deployment.
+- **[Pexels](https://www.pexels.com)** for free stock photography through the
+  [Pexels API](https://www.pexels.com/api/), and **[Cloudinary](https://cloudinary.com)** for media management.
+  Thank you to the photographers who share their work there.
+- **Rudolf Flesch**, whose [reading-ease formula](https://en.wikipedia.org/wiki/Flesch%E2%80%93Kincaid_readability_tests)
+  (1948) powers the readability check.
+- Open-source tools: [boto3](https://github.com/boto/boto3), [Requests](https://requests.readthedocs.io),
+  [moto](https://github.com/getmoto/moto), [pytest](https://pytest.org), [Ruff](https://github.com/astral-sh/ruff),
+  [cfn-lint](https://github.com/aws-cloudformation/cfn-lint) and [uv](https://github.com/astral-sh/uv).
+
+If Sanity Blogger is useful to you, a ⭐ on GitHub helps others find it. If you use it in research or writing,
+see [CITATION.cff](CITATION.cff).
+
+### Trademarks
+
+Sanity Blogger is an independent open-source project. It is not affiliated with, endorsed by, or sponsored by
+Sanity AS, Anthropic PBC, Amazon Web Services, Pexels or Cloudinary. "Sanity", "Claude", "AWS" and the other
+product names are trademarks of their respective owners and are used here only to describe what this software
+works with.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) © Chin Perera and Sanity Blogger contributors

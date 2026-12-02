@@ -13,8 +13,8 @@ os.environ.setdefault("AWS_DEFAULT_REGION", "us-east-1")
 os.environ.setdefault("AWS_ACCESS_KEY_ID", "testing")
 os.environ.setdefault("AWS_SECRET_ACCESS_KEY", "testing")
 
-from autoblogger.config import Settings, load_site  # noqa: E402
-from autoblogger.credentials import Credentials  # noqa: E402
+from sanity_blogger.config import Settings, load_site  # noqa: E402
+from sanity_blogger.credentials import Credentials  # noqa: E402
 
 SITE_URL = "https://www.example.com"
 
@@ -66,7 +66,7 @@ def site(tmp_path):
 
 @pytest.fixture
 def settings():
-    return Settings(table_name="autoblogger-test", credentials_secret=None, max_revisions=1)
+    return Settings(table_name="sanity-blogger-test", credentials_secret=None, max_revisions=1)
 
 
 @pytest.fixture
@@ -83,7 +83,7 @@ def table():
     with mock_aws():
         ddb = boto3.resource("dynamodb", region_name="us-east-1")
         tbl = ddb.create_table(
-            TableName="autoblogger-test",
+            TableName="sanity-blogger-test",
             BillingMode="PAY_PER_REQUEST",
             AttributeDefinitions=[
                 {"AttributeName": "workflow_id", "AttributeType": "S"},
@@ -107,9 +107,9 @@ def table():
 
 @pytest.fixture
 def store(table):
-    from autoblogger.store import WorkflowStore
+    from sanity_blogger.store import WorkflowStore
 
-    return WorkflowStore("autoblogger-test", "us-east-1", table=table)
+    return WorkflowStore("sanity-blogger-test", "us-east-1", table=table)
 
 
 # ---------------------------------------------------------------------------

@@ -9,7 +9,7 @@ from typing import Any
 
 
 class Logger:
-    def __init__(self, workflow_id: str | None = None, component: str = "autoblogger"):
+    def __init__(self, workflow_id: str | None = None, component: str = "sanity-blogger"):
         self.workflow_id = workflow_id
         self.component = component
 

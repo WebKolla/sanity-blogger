@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from autoblogger.credentials import Credentials
+from sanity_blogger.credentials import Credentials
 
 
 class FakeSecrets:
@@ -25,7 +25,7 @@ def clean_env(monkeypatch):
 
 def test_secret_is_fetched_once_and_cached():
     client = FakeSecrets({"sanity_token": "s1", "pexels_api_key": "p1"})
-    creds = Credentials("autoblogger/credentials", "us-east-1", client=client)
+    creds = Credentials("sanity-blogger/credentials", "us-east-1", client=client)
     assert creds.get("sanity_token") == "s1" and creds.get("pexels_api_key") == "p1"
     assert creds.require("sanity_token") == "s1"
     assert client.calls == 1

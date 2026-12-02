@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="title desc">
+  <title id="title">Sanity Blogger</title>
+  <desc id="desc">Open-source AI blog writer for Sanity: topic, research, write, check, approve, publish.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1020"/>
+      <stop offset="1" stop-color="#1b1430"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f03e2f"/>
+      <stop offset="1" stop-color="#d97757"/>
+    </linearGradient>
+    <style>
+      .sans { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+      .chip { fill: #ffffff10; stroke: #ffffff33; stroke-width: 1.5; }
+      .chip-text { fill: #e2e8f0; font-size: 24px; font-weight: 600; }
+      .arrow { stroke: #94a3b8; stroke-width: 2.5; fill: none; marker-end: url(#head); }
+    </style>
+    <marker id="head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/>
+    </marker>
+  </defs>
+
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <circle cx="1130" cy="110" r="220" fill="#f03e2f" opacity="0.08"/>
+  <circle cx="150" cy="560" r="180" fill="#d97757" opacity="0.08"/>
+
+  <g class="sans">
+    <rect x="96" y="132" width="88" height="8" rx="4" fill="url(#accent)"/>
+    <text x="96" y="230" fill="#ffffff" font-size="88" font-weight="800" letter-spacing="-1.5">Sanity Blogger</text>
+    <text x="96" y="290" fill="#cbd5e1" font-size="32" font-weight="500">Open-source AI blog writer for Sanity</text>
+    <text x="96" y="336" fill="#94a3b8" font-size="24">Researched, SEO-checked and human-approved posts · runs in your own AWS account</text>
+
+    <g transform="translate(96 410)">
+      <rect class="chip" x="0" y="0" width="130" height="64" rx="32"/>
+      <text class="chip-text" x="65" y="41" text-anchor="middle">Topic</text>
+      <path class="arrow" d="M138 32 H166"/>
+      <rect class="chip" x="174" y="0" width="160" height="64" rx="32"/>
+      <text class="chip-text" x="254" y="41" text-anchor="middle">Research</text>
+      <path class="arrow" d="M342 32 H370"/>
+      <rect class="chip" x="378" y="0" width="120" height="64" rx="32"/>
+      <text class="chip-text" x="438" y="41" text-anchor="middle">Write</text>
+      <path class="arrow" d="M506 32 H534"/>
+      <rect class="chip" x="542" y="0" width="130" height="64" rx="32"/>
+      <text class="chip-text" x="607" y="41" text-anchor="middle">Check</text>
+      <path class="arrow" d="M680 32 H708"/>
+      <rect class="chip" x="716" y="0" width="150" height="64" rx="32"/>
+      <text class="chip-text" x="791" y="41" text-anchor="middle">Approve</text>
+      <path class="arrow" d="M874 32 H902"/>
+      <rect x="910" y="0" width="178" height="64" rx="32" fill="url(#accent)"/>
+      <text x="999" y="41" text-anchor="middle" fill="#ffffff" font-size="24" font-weight="700">Publish</text>
+    </g>
+
+    <text x="96" y="566" fill="#64748b" font-size="22">Claude · Amazon Bedrock · AWS SAM · Portable Text · MIT licensed</text>
+  </g>
+</svg>

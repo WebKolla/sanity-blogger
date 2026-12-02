@@ -1,6 +1,6 @@
 import pytest
 
-from autoblogger.metrics import Metrics, estimate_cost_usd
+from sanity_blogger.metrics import Metrics, estimate_cost_usd
 
 
 class FakeCloudWatch:
@@ -16,12 +16,12 @@ class FakeCloudWatch:
 
 def test_flush_batches_into_chunks_and_clears():
     cw = FakeCloudWatch()
-    m = Metrics("Autoblogger", "us-east-1", client=cw)
+    m = Metrics("SanityBlogger", "us-east-1", client=cw)
     for i in range(1_200):
         m.put("X", i)
     m.flush()
     assert [len(batch) for _, batch in cw.calls] == [500, 500, 200]
-    assert all(ns == "Autoblogger" for ns, _ in cw.calls)
+    assert all(ns == "SanityBlogger" for ns, _ in cw.calls)
     m.flush()  # nothing buffered -> no call
     assert len(cw.calls) == 3
 

@@ -3,8 +3,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from autoblogger.llm import LLM, STRING, LLMError, object_schema
-from autoblogger.metrics import Metrics
+from sanity_blogger.llm import LLM, STRING, LLMError, object_schema
+from sanity_blogger.metrics import Metrics
 
 SCHEMA = object_schema({"answer": STRING})
 

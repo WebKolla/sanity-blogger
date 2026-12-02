@@ -6,14 +6,14 @@ Guidance for Claude Code when working in this repository.
 
 An AWS SAM app that has Claude write SEO blog posts, scores them with a deterministic checker, and publishes
 approved posts to Sanity. Site-specific configuration lives in `src/site.json` (template:
-`src/site.example.json`). Secrets live in one Secrets Manager secret (`autoblogger/credentials`).
+`src/site.example.json`). Secrets live in one Secrets Manager secret (`sanity-blogger/credentials`).
 
 ## Commands
 
 - `make test`: pytest. Fully offline, using moto DynamoDB and a fake Claude client (`tests/conftest.py`).
 - `make lint`: ruff and cfn-lint.
 - `sam build && sam deploy --guided`: deploy.
-- `cd src && python -m autoblogger.cli run --dry-run`: generate locally without publishing.
+- `cd src && python -m sanity_blogger.cli run --dry-run`: generate locally without publishing.
 
 ## Architecture
 

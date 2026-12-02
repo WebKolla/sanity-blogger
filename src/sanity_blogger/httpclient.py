@@ -6,7 +6,7 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-USER_AGENT = "sanity-autoblogger/1.0"
+USER_AGENT = "sanity-blogger/1.0"
 
 _session: requests.Session | None = None
 

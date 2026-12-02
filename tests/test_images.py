@@ -1,6 +1,6 @@
 import pytest
 
-from autoblogger.images import ImageSourcer
+from sanity_blogger.images import ImageSourcer
 
 
 class Resp:

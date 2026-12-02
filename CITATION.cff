@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use Sanity Blogger, please cite it as below."
+title: "Sanity Blogger"
+abstract: "Open-source AI blog writer for Sanity: Claude researches, writes and SEO-checks articles and publishes them to Sanity after human approval, running serverless in your own AWS account."
+type: software
+authors:
+  - given-names: Chin
+    family-names: Perera
+    alias: WebKolla
+repository-code: "https://github.com/WebKolla/sanity-blogger"
+license: MIT
+version: 1.0.0
+date-released: 2026-12-02
+keywords:
+  - sanity
+  - headless-cms
+  - claude
+  - amazon-bedrock
+  - seo
+  - content-generation
+  - serverless

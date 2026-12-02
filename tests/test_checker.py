@@ -1,6 +1,6 @@
-from autoblogger.agents.checker import ContentChecker, count_syllables, flesch_reading_ease
-from autoblogger.agents.writer import word_count
 from conftest import ARTICLE_MD, BRIEF, article_payload
+from sanity_blogger.agents.checker import ContentChecker, count_syllables, flesch_reading_ease
+from sanity_blogger.agents.writer import word_count
 
 IMAGES = [{"url": f"https://img/{i}.jpg"} for i in range(3)]
 
@@ -53,7 +53,7 @@ def test_readability_helpers():
 
 
 def test_non_ascii_keywords(site):
-    from autoblogger.agents.checker import phrase_count
+    from sanity_blogger.agents.checker import phrase_count
 
     assert phrase_count("café crème", "Un café crème, s'il vous plaît. CAFÉ CRÈME!") == 2
     assert phrase_count("node.js", "We use Node.js daily") == 1

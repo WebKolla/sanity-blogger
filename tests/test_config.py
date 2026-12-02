@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from autoblogger.config import Settings, SiteConfigError, load_site
+from sanity_blogger.config import Settings, SiteConfigError, load_site
 
 
 def test_example_site_config_is_valid(site):

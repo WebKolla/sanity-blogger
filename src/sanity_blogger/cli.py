@@ -1,9 +1,9 @@
 """Command line for local runs and operations.
 
-    python -m autoblogger.cli check-config
-    python -m autoblogger.cli run [--topic "Title"] [--dry-run]
-    python -m autoblogger.cli publish <workflow_id> [--draft]
-    python -m autoblogger.cli show <workflow_id>
+    python -m sanity_blogger.cli check-config
+    python -m sanity_blogger.cli run [--topic "Title"] [--dry-run]
+    python -m sanity_blogger.cli publish <workflow_id> [--draft]
+    python -m sanity_blogger.cli show <workflow_id>
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from .config import Settings, load_site
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="autoblogger")
+    parser = argparse.ArgumentParser(prog="sanity-blogger")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("check-config", help="validate site.json and print the effective config")

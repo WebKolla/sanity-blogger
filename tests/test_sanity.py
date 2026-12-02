@@ -3,8 +3,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from autoblogger.sanity import SanityPublisher, is_internal_link
 from conftest import ARTICLE_MD, article_payload
+from sanity_blogger.sanity import SanityPublisher, is_internal_link
 
 
 class FakeHTTP:
@@ -69,7 +69,7 @@ def test_publish_builds_one_idempotent_transaction(site, credentials):
     assert kinds == ["createIfNotExists", "createIfNotExists", "createOrReplace"]
 
     doc = mutations[-1]["createOrReplace"]
-    assert doc["_id"] == "autoblog-wf-1" and doc["_type"] == "post"
+    assert doc["_id"] == "sanity-blogger-wf-1" and doc["_type"] == "post"
     assert doc["slug"] == {"_type": "slug", "current": "pour-over-coffee-guide"}
     assert doc["mainImage"]["asset"]["_ref"].startswith("image-")
     assert doc["author"]["_ref"] == "author-acme-editorial"
@@ -108,7 +108,7 @@ def test_custom_schema_mapping_and_drafts(site, credentials):
     pub = publisher(site, credentials, http)
     pub.publish("wf-3", article_payload(), [], {"category": "Brewing"}, as_draft=True)
     doc = [p for p in http.posts if "/data/mutate/" in p[0]][0][1]["json"]["mutations"][-1]["createOrReplace"]
-    assert doc["_id"] == "drafts.autoblog-wf-3"
+    assert doc["_id"] == "drafts.sanity-blogger-wf-3"
     assert "title" not in doc
     assert doc["metadata"]["_type"] == "metadata"
     assert doc["metadata"]["slug"]["current"] == "pour-over-coffee-guide"
@@ -138,7 +138,7 @@ class BigImageResp(ImageResp):
 
 
 def test_failed_or_oversized_images_are_skipped(site, credentials):
-    from autoblogger.sanity import MAX_IMAGE_BYTES
+    from sanity_blogger.sanity import MAX_IMAGE_BYTES
 
     class Mixed(FakeHTTP):
         def get(self, url, **kw):
@@ -160,7 +160,7 @@ def test_failed_or_oversized_images_are_skipped(site, credentials):
 
 
 def test_mutation_error_raises(site, credentials):
-    from autoblogger.sanity import SanityError
+    from sanity_blogger.sanity import SanityError
 
     class Rejects(FakeHTTP):
         def post(self, url, **kw):
@@ -173,7 +173,7 @@ def test_mutation_error_raises(site, credentials):
 
 
 def test_missing_project_id(site, credentials):
-    from autoblogger.sanity import SanityError
+    from sanity_blogger.sanity import SanityError
 
     site["sanity"]["project_id"] = ""
     with pytest.raises(SanityError, match="project_id"):

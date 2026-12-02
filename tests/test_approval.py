@@ -3,9 +3,9 @@ from urllib.parse import urlencode
 
 import pytest
 
-from autoblogger import handlers
-from autoblogger.pipeline import hash_token
 from conftest import article_payload
+from sanity_blogger import handlers
+from sanity_blogger.pipeline import hash_token
 
 TOKEN = "secret-token"
 

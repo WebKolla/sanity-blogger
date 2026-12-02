@@ -1,4 +1,4 @@
-from autoblogger.portable_text import (
+from sanity_blogger.portable_text import (
     blocks_to_html,
     interleave_images,
     markdown_links,

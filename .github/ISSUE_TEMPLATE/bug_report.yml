@@ -1,0 +1,36 @@
+name: Bug report
+description: Something isn't working as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting! Please don't paste secrets, tokens or private site content.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: CloudWatch log lines (JSON) or CLI output. Redact anything sensitive.
+      render: shell
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Deploy / SAM template, Article generation, Quality checks, Images, Sanity publishing, Review email / approval, CLI, Other]
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: LLM provider and model
+      placeholder: bedrock / anthropic.claude-opus-5-5
+  - type: input
+    id: version
+    attributes:
+      label: Sanity Blogger version or commit

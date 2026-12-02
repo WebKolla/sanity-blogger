@@ -2,9 +2,9 @@ from dataclasses import replace
 
 import pytest
 
-from autoblogger.metrics import Metrics, estimate_cost_usd
-from autoblogger.pipeline import Pipeline, hash_token
 from conftest import FakeClaude, article_payload
+from sanity_blogger.metrics import Metrics, estimate_cost_usd
+from sanity_blogger.pipeline import Pipeline, hash_token
 
 
 class StaticImages:
@@ -32,7 +32,7 @@ class FakePublisher:
 
     def publish(self, workflow_id, article, images, topic, as_draft=None):
         FakePublisher.published.append((workflow_id, as_draft))
-        return {"document_id": f"autoblog-{workflow_id}", "slug": article["slug"], "draft": bool(as_draft), "url": "https://e/x"}
+        return {"document_id": f"sanity-blogger-{workflow_id}", "slug": article["slug"], "draft": bool(as_draft), "url": "https://e/x"}
 
 
 def make_pipeline(settings, site, store, credentials, claude=None, images=3, ses=None):
@@ -176,7 +176,7 @@ def test_revisions_skipped_when_short_on_time(settings, site, store, credentials
 
 
 def test_auto_mode_respects_publish_as_draft(settings, site, store, credentials):
-    from autoblogger.sanity import SanityPublisher
+    from sanity_blogger.sanity import SanityPublisher
 
     site["sanity"]["publish_as_draft"] = True
 

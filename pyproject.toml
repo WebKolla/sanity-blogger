@@ -1,10 +1,25 @@
 [project]
-name = "sanity-autoblogger"
+name = "sanity-blogger"
 version = "1.0.0"
-description = "Claude-written, quality-checked SEO blog posts, published to Sanity from your own AWS account."
+description = "Open-source AI blog writer for Sanity: Claude researches, writes and SEO-checks articles and publishes them after your approval, from your own AWS account."
 readme = "README.md"
 license = { text = "MIT" }
+authors = [{ name = "Chin Perera" }]
 requires-python = ">=3.12"
+keywords = ["sanity", "headless-cms", "portable-text", "claude", "anthropic", "amazon-bedrock", "aws-lambda", "aws-sam", "serverless", "seo", "blog", "content-generation", "ai-writer"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Internet :: WWW/HTTP :: Site Management",
+    "Topic :: Text Processing :: Markup :: Markdown",
+]
+
+[project.urls]
+Homepage = "https://github.com/WebKolla/sanity-blogger"
+Issues = "https://github.com/WebKolla/sanity-blogger/issues"
+Changelog = "https://github.com/WebKolla/sanity-blogger/releases"
 dependencies = ["anthropic[bedrock]>=2.16,<3", "requests>=2.32,<3", "boto3>=1.35"]
 
 [project.optional-dependencies]

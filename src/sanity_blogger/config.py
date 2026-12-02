@@ -44,8 +44,8 @@ class Settings:
     """Deployment settings, read from environment variables."""
 
     aws_region: str = "us-east-1"
-    table_name: str = "autoblogger-workflows"
-    credentials_secret: str | None = "autoblogger/credentials"
+    table_name: str = "sanity-blogger-workflows"
+    credentials_secret: str | None = "sanity-blogger/credentials"
 
     llm_provider: str = "bedrock"
     model_id: str = DEFAULT_MODELS["bedrock"]
@@ -60,7 +60,7 @@ class Settings:
 
     max_revisions: int = 1
     workflow_ttl_days: int = 30
-    metrics_namespace: str = "Autoblogger"
+    metrics_namespace: str = "SanityBlogger"
     site_config_path: str = "site.json"
     dry_run: bool = False
 

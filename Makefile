@@ -18,7 +18,7 @@ deploy: build
 	sam deploy
 
 dry-run:
-	cd src && python -m autoblogger.cli run --dry-run
+	cd src && python -m sanity_blogger.cli run --dry-run
 
 run:
-	cd src && python -m autoblogger.cli run
+	cd src && python -m sanity_blogger.cli run

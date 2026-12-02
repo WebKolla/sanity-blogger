@@ -2,13 +2,13 @@
 
 import pytest
 
-from autoblogger.agents.base import Context
-from autoblogger.agents.research import ResearchAgent
-from autoblogger.agents.topics import TopicDiscoveryAgent
-from autoblogger.llm import LLM
-from autoblogger.log import Logger
-from autoblogger.metrics import Metrics
 from conftest import BRIEF, FakeClaude
+from sanity_blogger.agents.base import Context
+from sanity_blogger.agents.research import ResearchAgent
+from sanity_blogger.agents.topics import TopicDiscoveryAgent
+from sanity_blogger.llm import LLM
+from sanity_blogger.log import Logger
+from sanity_blogger.metrics import Metrics
 
 
 @pytest.fixture

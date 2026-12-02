@@ -96,7 +96,7 @@ class SanityPublisher:
         category_ids: list[str],
     ) -> dict:
         fields = self.cfg["fields"]
-        doc: dict = {"_id": f"autoblog-{slugify(workflow_id)}", "_type": self.cfg["document_type"]}
+        doc: dict = {"_id": f"sanity-blogger-{slugify(workflow_id)}", "_type": self.cfg["document_type"]}
 
         main_image, inline_images = (uploaded_images[0], uploaded_images[1:]) if uploaded_images else (None, [])
         body = markdown_to_portable_text(article["body_markdown"], drop_title=article["title"])

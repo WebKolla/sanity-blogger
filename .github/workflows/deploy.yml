@@ -41,7 +41,7 @@ jobs:
       - name: sam deploy
         run: |
           sam deploy \
-            --stack-name "${{ vars.STACK_NAME || 'autoblogger' }}" \
+            --stack-name "${{ vars.STACK_NAME || 'sanity-blogger' }}" \
             --resolve-s3 \
             --capabilities CAPABILITY_IAM \
             --no-confirm-changeset \

@@ -216,7 +216,7 @@ class Pipeline:
         if not (self.settings.sender_email and self.settings.recipient_emails and self.settings.approval_base_url):
             ctx.log.warning(
                 "Email approval not configured (SENDER_EMAIL / RECIPIENT_EMAILS / APPROVAL_BASE_URL); "
-                "publish with: python -m autoblogger.cli publish " + wid
+                "publish with: python -m sanity_blogger.cli publish " + wid
             )
             return {"status": "awaiting_approval", "email_sent": False}
 

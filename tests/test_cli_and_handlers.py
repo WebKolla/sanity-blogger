@@ -6,12 +6,12 @@ from urllib.parse import urlencode
 
 import pytest
 
-import autoblogger.pipeline as pipeline_mod
-import autoblogger.sanity as sanity_mod
-import autoblogger.store as store_mod
-from autoblogger import cli, handlers
-from autoblogger.pipeline import hash_token
+import sanity_blogger.pipeline as pipeline_mod
+import sanity_blogger.sanity as sanity_mod
+import sanity_blogger.store as store_mod
 from conftest import article_payload
+from sanity_blogger import cli, handlers
+from sanity_blogger.pipeline import hash_token
 
 
 @pytest.fixture
