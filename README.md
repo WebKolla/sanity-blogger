@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/banner.svg" alt="Sanity Blogger: Claude researches, writes, checks and publishes blog posts to Sanity" width="100%">
+<a href="https://github.com/WebKolla/sanity-blogger"><img src="docs/banner.png" alt="Sanity Blogger: Claude researches, writes and SEO-checks blog posts, then publishes them to Sanity after you approve" width="100%"></a>
 
-# Sanity Blogger
+<h3>Your blog, written while you sleep. Published only when you say so.</h3>
 
 **An open-source AI blog writer for [Sanity](https://www.sanity.io).** Claude researches, writes and SEO-checks
 articles for your site, then publishes them to Sanity once you approve them. It runs on a schedule in your own
@@ -14,10 +14,20 @@ AWS account, with your own keys.
 [![AWS SAM](https://img.shields.io/badge/deploy-AWS%20SAM-ff9900.svg?logo=amazonaws&logoColor=white)](template.yaml)
 [![Claude](https://img.shields.io/badge/LLM-Claude-d97757.svg)](https://www.anthropic.com/claude)
 [![Sanity](https://img.shields.io/badge/CMS-Sanity-f03e2f.svg?logo=sanity&logoColor=white)](https://www.sanity.io)
+[![Tests](https://img.shields.io/badge/tests-122%20offline-5BD69A.svg)](#development)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-E07A5F.svg)](CONTRIBUTING.md)
+[![GitHub stars](https://img.shields.io/github/stars/WebKolla/sanity-blogger?style=social)](https://github.com/WebKolla/sanity-blogger/stargazers)
 
-[Quick start](#quick-start) · [How it works](#how-it-works) · [Configuration](#configuration) · [Credits](#credits-and-acknowledgements)
+[**Quick start**](#quick-start) · [**How it works**](#how-it-works) · [**Configuration**](#configuration) · [**Costs**](#costs) · [**Roadmap**](#roadmap) · [**FAQ**](#faq)
 
 </div>
+
+<br>
+
+<p align="center">
+  <img src="docs/demo.svg" alt="Animated terminal: deploy with sam, then a dry run that researches, writes, revises after a failed check and ends with an APPROVED article scoring 0.92" width="100%">
+  <br><sub>Illustrative dry run. Log lines are shortened; your titles, scores and timings will differ.</sub>
+</p>
 
 ```mermaid
 flowchart LR
@@ -58,6 +68,14 @@ Blogger is a small, auditable serverless app that you deploy yourself:
   metrics are batched into one CloudWatch call per run. Claude costs are logged and charted for each run.
 - **Tested.** 120+ offline unit tests (no AWS account or API key needed) and CI on every push.
 
+### Who is it for?
+
+| You are… | Use it to… |
+|---|---|
+| **A founder or small team on Sanity** | Keep a steady publishing cadence for SEO without hiring a content team or handing your CMS to a SaaS. |
+| **An agency running client sites** | Deploy one stack per client, each with its own topics, voice and schema mapping, and approve posts from your inbox. |
+| **A developer who wants an auditable pipeline** | Read every prompt, check and IAM permission. It's about 2,600 lines of plain Python, not a black box. |
+
 ## Contents
 
 - [How it works](#how-it-works)
@@ -71,6 +89,7 @@ Blogger is a small, auditable serverless app that you deploy yourself:
 - [Costs](#costs)
 - [Security](#security)
 - [Development](#development)
+- [Roadmap](#roadmap)
 - [FAQ](#faq)
 - [Credits and acknowledgements](#credits-and-acknowledgements)
 
@@ -359,12 +378,23 @@ tests/
 ```
 
 Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and the
-[code of conduct](CODE_OF_CONDUCT.md). Ideas that would make good first contributions:
+[code of conduct](CODE_OF_CONDUCT.md). Ideas that would make good first contributions (also on the [Roadmap](#roadmap)):
 
 - Keyword-volume providers (e.g. Google Ads Keyword Planner or DataForSEO) behind the research step
 - Approval through Slack or Microsoft Teams as well as email
 - More image providers (Unsplash, your own S3 bucket)
 - A one-click "Deploy to AWS" button using the AWS Serverless Application Repository
+
+## Roadmap
+
+These are ideas, not promises. 👍 the matching issue, or open one, to vote.
+
+- [ ] One-click **Deploy to AWS** through the AWS Serverless Application Repository
+- [ ] Approve from **Slack or Microsoft Teams** as well as email
+- [ ] Keyword-volume providers (Google Ads Keyword Planner, DataForSEO) behind the research step
+- [ ] More image sources (Unsplash, your own S3 bucket)
+- [ ] Refresh mode: update and re-check older posts instead of only writing new ones
+- [ ] Other headless CMSs behind the same pipeline (Contentful, Strapi, Payload)
 
 ## FAQ
 
@@ -408,8 +438,22 @@ It stands on the shoulders of:
   [moto](https://github.com/getmoto/moto), [pytest](https://pytest.org), [Ruff](https://github.com/astral-sh/ruff),
   [cfn-lint](https://github.com/aws-cloudformation/cfn-lint) and [uv](https://github.com/astral-sh/uv).
 
-If Sanity Blogger is useful to you, a ⭐ on GitHub helps others find it. If you use it in research or writing,
-see [CITATION.cff](CITATION.cff).
+If you use Sanity Blogger in research or writing, see [CITATION.cff](CITATION.cff).
+
+### Contributors
+
+<a href="https://github.com/WebKolla/sanity-blogger/graphs/contributors"><img src="https://contrib.rocks/image?repo=WebKolla/sanity-blogger" alt="Contributors"></a>
+
+### Star history
+
+If Sanity Blogger is useful to you, a ⭐ on GitHub helps other people find it.
+
+<a href="https://star-history.com/#WebKolla/sanity-blogger&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=WebKolla/sanity-blogger&type=Date&theme=dark">
+    <img alt="Star history chart" src="https://api.star-history.com/svg?repos=WebKolla/sanity-blogger&type=Date" width="600">
+  </picture>
+</a>
 
 ### Trademarks
 
