@@ -102,3 +102,26 @@ def test_bold_italic_and_arithmetic():
 def test_unsafe_link_scheme_is_not_stored():
     (block,) = markdown_to_portable_text("[click](javascript:alert(1)) [ok](/x)")
     assert [d["href"] for d in block["markDefs"]] == ["/x"]
+
+
+def test_fences_rules_and_empty_quotes_are_dropped():
+    blocks = markdown_to_portable_text("```\ncode\n```\n\n---\n\n>\n\ntext")
+    assert [b["children"][0]["text"] for b in blocks] == ["code", "text"]
+
+
+def test_interleave_without_headings_spreads_images():
+    blocks = markdown_to_portable_text("\n\n".join(f"p{i}" for i in range(9)))
+    out = interleave_images(blocks, [{"_type": "image", "_key": "a"}, {"_type": "image", "_key": "b"}])
+    idx = [i for i, b in enumerate(out) if b["_type"] == "image"]
+    assert len(idx) == 2 and 0 < idx[0] < idx[1] < len(out) - 1
+    assert interleave_images(blocks, []) == blocks
+
+
+def test_html_rendering_of_lists_images_and_marks():
+    blocks = markdown_to_portable_text("- a\n- **b**\n\n1. one\n\n## H\n\n> q\n\n*e* `c`")
+    blocks.insert(2, {"_type": "image", "_key": "k", "url": "https://img/x.jpg", "alt": 'a "quote"'})
+    html = blocks_to_html(blocks)
+    assert html.count("<ul>") == 1 and "</ul>" in html and "<ol><li>one</li></ol>" in html.replace("\n", "")
+    assert "<strong>b</strong>" in html and "<em>e</em>" in html and "<code>c</code>" in html
+    assert '<img src="https://img/x.jpg" alt="a &quot;quote&quot;"' in html
+    assert "<h2>H</h2>" in html and "<blockquote>q</blockquote>" in html

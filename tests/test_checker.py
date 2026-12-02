@@ -57,3 +57,30 @@ def test_non_ascii_keywords(site):
 
     assert phrase_count("café crème", "Un café crème, s'il vous plaît. CAFÉ CRÈME!") == 2
     assert phrase_count("node.js", "We use Node.js daily") == 1
+
+
+def test_missing_must_include_is_never_approved_even_with_high_score(site):
+    site["quality"]["approve_threshold"] = 0.5
+    brief = {**BRIEF, "must_include": ["water hardness minerals", "storage containers", "grind size"]}
+    result = ContentChecker(site).check(article(), brief, IMAGES, recent=[])
+    assert result["quality_score"] >= 0.5
+    assert result["critical_failures"] == ["research_alignment"] and result["status"] == "NEEDS_REVISION"
+
+
+def test_low_score_is_rejected(site):
+    a = article("## Tiny\n\nNothing useful here.")
+    a["meta_title"] = a["meta_description"] = "x"
+    result = ContentChecker(site).check(a, BRIEF, [], recent=[])
+    assert result["status"] == "REJECTED" and result["quality_score"] < 0.7
+
+
+def test_internal_link_check_skipped_without_configured_links(site):
+    site["internal_links"] = []
+    result = ContentChecker(site).check(article(), BRIEF, IMAGES, recent=[])
+    assert "internal_links" not in result["checks"]["seo"]["subchecks"]
+
+
+def test_overused_words_flagged(site):
+    md = "## Coffee\n\n" + " ".join(["Extraction matters for flavour."] * 40)
+    result = ContentChecker(site).check(article(md), BRIEF, IMAGES, recent=[])
+    assert "extraction" in result["checks"]["readability"]["overused_words"]

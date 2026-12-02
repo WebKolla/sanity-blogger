@@ -1,6 +1,8 @@
 import json
 from types import SimpleNamespace
 
+import pytest
+
 from autoblogger.sanity import SanityPublisher, is_internal_link
 from conftest import ARTICLE_MD, article_payload
 
@@ -129,3 +131,70 @@ def test_is_internal_link():
     assert is_internal_link("https://example.com/x", site)
     assert is_internal_link("https://shop.example.com/x", site)
     assert not is_internal_link("https://notexample.com/x", site)
+
+
+class BigImageResp(ImageResp):
+    raw = SimpleNamespace(read=lambda n, decode_content=True: b"x" * n)
+
+
+def test_failed_or_oversized_images_are_skipped(site, credentials):
+    from autoblogger.sanity import MAX_IMAGE_BYTES
+
+    class Mixed(FakeHTTP):
+        def get(self, url, **kw):
+            if "/data/query/" in url:
+                return Resp({"result": {}})
+            if "big" in url:
+                return BigImageResp()
+            if "broken" in url:
+                raise ConnectionError("timeout")
+            return ImageResp()
+
+    http = Mixed()
+    images = [{"url": "https://img/big.jpg"}, {"url": "https://img/broken.jpg"}, {"url": "https://img/ok.jpg", "alt": "ok"}]
+    uploaded = publisher(site, credentials, http).upload_images(images)
+    assert len(uploaded) == 1 and uploaded[0]["alt"] == "ok"
+    upload_calls = [p for p in http.posts if "/assets/images/" in p[0]]
+    assert len(upload_calls) == 1 and len(upload_calls[0][1]["data"]) <= MAX_IMAGE_BYTES
+    assert upload_calls[0][1]["params"]["filename"] == "ok.jpg"
+
+
+def test_mutation_error_raises(site, credentials):
+    from autoblogger.sanity import SanityError
+
+    class Rejects(FakeHTTP):
+        def post(self, url, **kw):
+            r = Resp({"error": "bad"})
+            r.status_code = 400
+            return r
+
+    with pytest.raises(SanityError, match="400"):
+        publisher(site, credentials, Rejects()).publish("wf", article_payload(), [], {"category": "C"})
+
+
+def test_missing_project_id(site, credentials):
+    from autoblogger.sanity import SanityError
+
+    site["sanity"]["project_id"] = ""
+    with pytest.raises(SanityError, match="project_id"):
+        publisher(site, credentials, FakeHTTP())
+
+
+def test_groq_params_are_json_encoded(site, credentials):
+    seen = {}
+
+    class Spy(FakeHTTP):
+        def get(self, url, **kw):
+            if "/data/query/" in url:
+                seen.update(kw["params"])
+            return super().get(url, **kw)
+
+    publisher(site, credentials, Spy()).publish("wf", article_payload(), [], {"category": 'Tips "&" Tricks'})
+    assert seen["$categorySlug"] == '"tips-tricks"' and "$categorySlug" in seen["query"]
+
+
+def test_no_author_or_category_mapping_skips_lookup(site, credentials):
+    site["sanity"]["fields"].update(author=None, categories=None)
+    http = FakeHTTP()
+    http.get = lambda url, **kw: pytest.fail("no query expected")  # noqa: E731
+    publisher(site, credentials, http).publish("wf", article_payload(), [], {"category": "C"})
