@@ -1,6 +1,6 @@
 -r src/requirements.txt
-boto3>=1.35
+boto3>=1.44.13
 pytest>=8
 moto[dynamodb]>=5
 ruff>=0.6
-cfn-lint>=1.0
+cfn-lint>=1.61.0
