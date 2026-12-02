@@ -1,0 +1,49 @@
+# Optional: deploy your fork from GitHub Actions using OIDC (no long-lived AWS keys).
+#
+# Setup (once):
+#   1. Create an IAM role trusted by GitHub's OIDC provider for this repository, with permission to
+#      deploy the stack (CloudFormation, Lambda, IAM, DynamoDB, API Gateway, Scheduler, Logs, S3).
+#   2. Repository variables: AWS_REGION, AWS_DEPLOY_ROLE_ARN, STACK_NAME (optional),
+#      SAM_PARAMETER_OVERRIDES (e.g. "SenderEmail=you@example.com ScheduleTimezone=Europe/London").
+#   3. Commit your src/site.json to your fork.
+name: Deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require site.json
+        run: test -f src/site.json || (echo "::error::Commit src/site.json to your fork first" && exit 1)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: aws-actions/setup-sam@v2
+        with:
+          use-installer: true
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - run: pip install -r requirements-dev.txt && python -m pytest
+      - run: sam build
+      - name: sam deploy
+        run: |
+          sam deploy \
+            --stack-name "${{ vars.STACK_NAME || 'autoblogger' }}" \
+            --resolve-s3 \
+            --capabilities CAPABILITY_IAM \
+            --no-confirm-changeset \
+            --no-fail-on-empty-changeset \
+            ${{ vars.SAM_PARAMETER_OVERRIDES && format('--parameter-overrides {0}', vars.SAM_PARAMETER_OVERRIDES) || '' }}

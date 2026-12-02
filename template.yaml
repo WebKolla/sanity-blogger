@@ -1,0 +1,239 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  sanity-autoblogger - Claude writes, checks and (after your approval) publishes
+  SEO blog posts to Sanity on a schedule.
+
+Parameters:
+  LlmProvider:
+    Type: String
+    Default: bedrock
+    AllowedValues: [bedrock, anthropic]
+    Description: "bedrock = Claude in Amazon Bedrock (IAM auth). anthropic = Claude API (needs anthropic_api_key in the secret)."
+  ModelId:
+    Type: String
+    Default: ""
+    Description: "Leave empty for the default (anthropic.claude-opus-5-5 on Bedrock, claude-opus-5-5 on the Claude API)."
+  FallbackModelId:
+    Type: String
+    Default: ""
+    Description: "Optional model to retry with if the primary model declines a request."
+  CredentialsSecretName:
+    Type: String
+    Default: autoblogger/credentials
+    Description: "Secrets Manager secret (JSON) holding sanity_token and optional image/API keys. Create it before deploying."
+  ApprovalMode:
+    Type: String
+    Default: email
+    AllowedValues: [email, auto, draft]
+    Description: "email = email a review link; auto = publish APPROVED articles straight away; draft = create Sanity drafts."
+  SenderEmail:
+    Type: String
+    Default: ""
+    Description: "SES-verified sender address for review emails (required for ApprovalMode=email)."
+  RecipientEmails:
+    Type: CommaDelimitedList
+    Default: ""
+    Description: "Comma-separated reviewers. Defaults to the sender."
+  ScheduleExpression:
+    Type: String
+    Default: "cron(0 9 ? * MON-FRI *)"
+    Description: "EventBridge Scheduler expression for automatic runs."
+  ScheduleTimezone:
+    Type: String
+    Default: UTC
+    Description: "IANA time zone for the schedule, e.g. Europe/London (DST-aware)."
+  ScheduleState:
+    Type: String
+    Default: ENABLED
+    AllowedValues: [ENABLED, DISABLED]
+  MaxRevisions:
+    Type: Number
+    Default: 1
+    MinValue: 0
+    MaxValue: 3
+    Description: "How many times the writer may revise a draft from checker feedback (skipped automatically if the run is short on time)."
+  ReservedConcurrency:
+    Type: Number
+    Default: 1
+    MinValue: 0
+    Description: "1 guarantees only one article is generated at a time. Set 0 if your account's concurrency limit is too low to reserve."
+  LogRetentionDays:
+    Type: Number
+    Default: 30
+
+Conditions:
+  HasModelId: !Not [!Equals [!Ref ModelId, ""]]
+  HasFallback: !Not [!Equals [!Ref FallbackModelId, ""]]
+  HasReservedConcurrency: !Not [!Equals [!Ref ReservedConcurrency, 0]]
+
+Globals:
+  Function:
+    Runtime: python3.13
+    Architectures: [arm64]
+    CodeUri: src/
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref WorkflowTable
+        CREDENTIALS_SECRET: !Ref CredentialsSecretName
+        LLM_PROVIDER: !Ref LlmProvider
+        MODEL_ID: !If [HasModelId, !Ref ModelId, !Ref AWS::NoValue]
+        FALLBACK_MODEL_ID: !If [HasFallback, !Ref FallbackModelId, !Ref AWS::NoValue]
+        SITE_CONFIG: site.json
+        METRICS_NAMESPACE: Autoblogger
+
+Resources:
+  WorkflowTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: workflow_id, AttributeType: S }
+        - { AttributeName: status, AttributeType: S }
+        - { AttributeName: created_at, AttributeType: S }
+      KeySchema:
+        - { AttributeName: workflow_id, KeyType: HASH }
+      GlobalSecondaryIndexes:
+        - IndexName: status-created_at-index
+          KeySchema:
+            - { AttributeName: status, KeyType: HASH }
+            - { AttributeName: created_at, KeyType: RANGE }
+          Projection:
+            ProjectionType: INCLUDE
+            NonKeyAttributes: [topic, article_title, article]
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
+  ApprovalApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 10
+        ThrottlingRateLimit: 5
+
+  WorkflowFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Generates, checks and delivers one article per invocation.
+      Handler: autoblogger.handlers.workflow_handler
+      Timeout: 900
+      MemorySize: 1024
+      ReservedConcurrentExecutions: !If [HasReservedConcurrency, !Ref ReservedConcurrency, !Ref AWS::NoValue]
+      LoggingConfig:
+        LogGroup: !Ref WorkflowLogGroup
+      EventInvokeConfig:
+        MaximumRetryAttempts: 0
+      Environment:
+        Variables:
+          APPROVAL_MODE: !Ref ApprovalMode
+          APPROVAL_BASE_URL: !Sub "https://${ApprovalApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}"
+          SENDER_EMAIL: !Ref SenderEmail
+          RECIPIENT_EMAILS: !Join [",", !Ref RecipientEmails]
+          MAX_REVISIONS: !Ref MaxRevisions
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref WorkflowTable }
+        - Statement:
+            - Sid: ClaudeOnBedrock
+              Effect: Allow
+              Action: [bedrock-mantle:CreateInference]
+              Resource: "*"
+            - Sid: ReadCredentials
+              Effect: Allow
+              Action: [secretsmanager:GetSecretValue]
+              Resource: !Sub "arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${CredentialsSecretName}-*"
+            - Sid: SendReviewEmail
+              Effect: Allow
+              Action: [ses:SendEmail]
+              Resource: !Sub "arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:identity/*"
+            - Sid: Metrics
+              Effect: Allow
+              Action: [cloudwatch:PutMetricData]
+              Resource: "*"
+              Condition:
+                StringEquals: { "cloudwatch:namespace": Autoblogger }
+      Events:
+        Schedule:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: !Ref ScheduleExpression
+            ScheduleExpressionTimezone: !Ref ScheduleTimezone
+            State: !Ref ScheduleState
+            FlexibleTimeWindow: { Mode: "OFF" }
+            Input: '{"trigger": "schedule"}'
+            RetryPolicy:
+              MaximumRetryAttempts: 0
+
+  ApprovalFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Review page and approve/decline endpoint.
+      Handler: autoblogger.handlers.approval_handler
+      # API Gateway gives up after 30s, but the function keeps running so a slow
+      # publish still completes; the review page then shows the final status.
+      Timeout: 120
+      MemorySize: 512
+      LoggingConfig:
+        LogGroup: !Ref ApprovalLogGroup
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref WorkflowTable }
+        - Statement:
+            - Effect: Allow
+              Action: [secretsmanager:GetSecretValue]
+              Resource: !Sub "arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${CredentialsSecretName}-*"
+      Events:
+        Review:
+          Type: HttpApi
+          Properties: { ApiId: !Ref ApprovalApi, Method: GET, Path: /review }
+        Decide:
+          Type: HttpApi
+          Properties: { ApiId: !Ref ApprovalApi, Method: POST, Path: /review }
+
+  WorkflowLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: !Ref LogRetentionDays
+
+  ApprovalLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: !Ref LogRetentionDays
+
+  Dashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: !Sub "${AWS::StackName}"
+      DashboardBody: !Sub |
+        {
+          "widgets": [
+            {"type": "metric", "x": 0, "y": 0, "width": 12, "height": 6, "properties": {
+              "title": "Runs", "region": "${AWS::Region}", "stat": "Sum", "period": 86400, "view": "timeSeries",
+              "metrics": [["Autoblogger", "WorkflowSucceeded"], [".", "WorkflowFailed"],
+                          [".", "ValidationApproved"], [".", "ValidationNeedsRevision"], [".", "ValidationRejected"]]}},
+            {"type": "metric", "x": 12, "y": 0, "width": 12, "height": 6, "properties": {
+              "title": "Quality score", "region": "${AWS::Region}", "stat": "Average", "period": 86400,
+              "metrics": [["Autoblogger", "QualityScore"]], "yAxis": {"left": {"min": 0, "max": 100}}}},
+            {"type": "metric", "x": 0, "y": 6, "width": 12, "height": 6, "properties": {
+              "title": "Estimated Claude cost (USD/day)", "region": "${AWS::Region}", "stat": "Sum", "period": 86400,
+              "metrics": [["Autoblogger", "EstimatedCostUSD", "Agent", "topic_discovery"], ["...", "research"], ["...", "writer"]]}},
+            {"type": "metric", "x": 12, "y": 6, "width": 12, "height": 6, "properties": {
+              "title": "Agent duration (s)", "region": "${AWS::Region}", "stat": "Average", "period": 86400,
+              "metrics": [["Autoblogger", "AgentDuration", "Agent", "research"], ["...", "writer"], ["...", "revision"], ["...", "images"]]}}
+          ]
+        }
+
+Outputs:
+  ReviewEndpoint:
+    Description: Base URL used in review emails.
+    Value: !Sub "https://${ApprovalApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/review"
+  WorkflowFunctionName:
+    Description: Invoke this to generate an article on demand.
+    Value: !Ref WorkflowFunction
+  TableName:
+    Value: !Ref WorkflowTable
+  DashboardUrl:
+    Value: !Sub "https://${AWS::Region}.console.aws.amazon.com/cloudwatch/home?region=${AWS::Region}#dashboards:name=${AWS::StackName}"

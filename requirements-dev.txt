@@ -1,0 +1,6 @@
+-r src/requirements.txt
+boto3>=1.35
+pytest>=8
+moto[dynamodb]>=5
+ruff>=0.6
+cfn-lint>=1.0

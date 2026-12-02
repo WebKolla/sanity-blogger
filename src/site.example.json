@@ -1,0 +1,79 @@
+{
+  "site": {
+    "name": "Acme Coffee Co.",
+    "url": "https://www.example.com",
+    "post_url_template": "{site_url}/blog/{slug}",
+    "description": "An independent coffee roaster that sells single-origin beans online and teaches people to brew better coffee at home.",
+    "audience": "Home coffee enthusiasts, from curious beginners to people dialling in their first espresso machine.",
+    "voice": "Warm, knowledgeable and practical. Explain jargon. No hype.",
+    "language": "en-GB",
+    "brand_guidance": "Mention Acme Coffee Co. at most twice, only where a product or guide genuinely helps the reader."
+  },
+
+  "content": {
+    "word_count": { "min": 1500, "max": 2500 },
+    "must_include": ["practical tips"],
+    "extra_instructions": "Use metric units first, with imperial in brackets.",
+    "image_count": { "min": 3, "max": 5 },
+    "image_query_suffix": "coffee"
+  },
+
+  "internal_links": [
+    { "anchor": "brewing guides", "url": "https://www.example.com/guides" },
+    { "anchor": "single-origin coffee beans", "url": "https://www.example.com/shop/single-origin" },
+    { "anchor": "coffee grinders", "url": "https://www.example.com/shop/grinders" },
+    { "anchor": "coffee subscription", "url": "https://www.example.com/subscription" }
+  ],
+
+  "topics": [
+    {
+      "title": "How to Dial In Espresso at Home",
+      "category": "Brewing",
+      "keywords": ["how to dial in espresso", "espresso grind size", "espresso brew ratio"]
+    },
+    {
+      "title": "Light vs Dark Roast: What Actually Changes in the Cup",
+      "category": "Coffee Basics",
+      "keywords": ["light vs dark roast", "roast level caffeine", "coffee roast levels explained"]
+    },
+    {
+      "title": "The Complete Guide to Pour-Over Coffee",
+      "category": "Brewing",
+      "keywords": ["pour over coffee guide", "v60 recipe", "pour over ratio"]
+    }
+  ],
+  "generate_topics_when_exhausted": true,
+
+  "quality": {
+    "approve_threshold": 0.85,
+    "reject_threshold": 0.70
+  },
+
+  "images": {
+    "providers": ["cloudinary", "pexels"],
+    "cloudinary_folder": "",
+    "cloudinary_tag": "blog"
+  },
+
+  "sanity": {
+    "project_id": "your-project-id",
+    "dataset": "production",
+    "document_type": "post",
+    "publish_as_draft": false,
+    "fields": {
+      "title": "title",
+      "slug": "slug",
+      "body": "body",
+      "excerpt": "excerpt",
+      "main_image": "mainImage",
+      "published_at": "publishedAt",
+      "author": "author",
+      "categories": "categories",
+      "seo_title": null,
+      "seo_description": null,
+      "keywords": null
+    },
+    "author": { "type": "author", "name": "Acme Editorial", "slug": "acme-editorial" },
+    "category_type": "category"
+  }
+}

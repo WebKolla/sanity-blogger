@@ -1,0 +1,25 @@
+[project]
+name = "sanity-autoblogger"
+version = "1.0.0"
+description = "Claude-written, quality-checked SEO blog posts, published to Sanity from your own AWS account."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.12"
+dependencies = ["anthropic[bedrock]>=2.16,<3", "requests>=2.32,<3", "boto3>=1.35"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "moto[dynamodb]>=5", "ruff>=0.6"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 140
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501", "B008", "UP007"]

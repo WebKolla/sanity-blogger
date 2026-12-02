@@ -1,0 +1,3 @@
+# Runtime dependencies bundled into the Lambda package (boto3 ships with the runtime).
+anthropic[bedrock]>=2.16,<3
+requests>=2.32,<3

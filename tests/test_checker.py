@@ -1,0 +1,59 @@
+from autoblogger.agents.checker import ContentChecker, count_syllables, flesch_reading_ease
+from autoblogger.agents.writer import word_count
+from conftest import ARTICLE_MD, BRIEF, article_payload
+
+IMAGES = [{"url": f"https://img/{i}.jpg"} for i in range(3)]
+
+
+def article(md=ARTICLE_MD):
+    a = article_payload(md)
+    a["word_count"] = word_count(md)
+    return a
+
+
+def test_good_article_is_approved(site):
+    result = ContentChecker(site).check(article(), BRIEF, IMAGES, recent=[])
+    assert result["status"] == "APPROVED", result["revisions"]
+    assert result["quality_score"] >= 0.85
+    assert result["checks"]["seo"]["internal_links"] == 3
+
+
+def test_duplicate_of_published_article_is_rejected(site):
+    recent = [{"article_title": "Pour over coffee guide", "article": {"body_markdown": ARTICLE_MD}}]
+    result = ContentChecker(site).check(article(), BRIEF, IMAGES, recent=recent)
+    assert result["status"] == "REJECTED"
+    assert "uniqueness" in result["critical_failures"]
+
+
+def test_missing_must_include_items_produce_fixes(site):
+    brief = {**BRIEF, "must_include": ["altitude and roast density", "water hardness minerals", "grind size"]}
+    result = ContentChecker(site).check(article(), brief, IMAGES, recent=[])
+    assert result["status"] != "APPROVED"
+    assert any("water hardness" in r for r in result["revisions"])
+
+
+def test_short_meta_and_no_images_lower_seo(site):
+    a = article()
+    a["meta_description"] = "Too short."
+    result = ContentChecker(site).check(a, BRIEF, [], recent=[])
+    seo = result["checks"]["seo"]
+    assert seo["subchecks"]["meta_description_length"] is False
+    assert seo["subchecks"]["images"] is False
+    assert any("meta_description" in fix for fix in seo["fixes"])
+
+
+def test_readability_helpers():
+    assert count_syllables("coffee") == 2
+    assert count_syllables("the") == 1
+    easy = flesch_reading_ease("The cat sat. The dog ran. We had fun.")
+    hard = flesch_reading_ease(
+        "Notwithstanding considerable organisational heterogeneity, institutional implementation necessitates comprehensive multidimensional evaluation."
+    )
+    assert easy > 80 > hard
+
+
+def test_non_ascii_keywords(site):
+    from autoblogger.agents.checker import phrase_count
+
+    assert phrase_count("café crème", "Un café crème, s'il vous plaît. CAFÉ CRÈME!") == 2
+    assert phrase_count("node.js", "We use Node.js daily") == 1
